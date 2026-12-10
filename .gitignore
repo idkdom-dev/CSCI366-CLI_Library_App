@@ -1,0 +1,11 @@
+# NetBeans private settings and generated scripts
+**/nbproject/private/
+**/nbproject/Makefile-*.mk
+**/nbproject/Package-*.bash
+.nb-gradle/
+
+# Build and distribution output
+build/
+nbbuild/
+dist/
+nbdist/
