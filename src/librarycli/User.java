@@ -180,11 +180,7 @@ public class User {
     // converts the user's password attempt into hash and compares the two to
     // see if they match. the default case is false.
 
-    // note: there is probably a better way of doing this that instead
-    // reverse-digests the hash into a string then compares it directly
-    // with the password input. ~~
-    // Disregard that, turns out hashcode is a one-way algorithm, so you cannot
-    // reverse it.
+    // note: this is the only way this can work
     public boolean validatePass(String passTry) {
         boolean doesMatch = false;
         try {
