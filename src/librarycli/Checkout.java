@@ -17,11 +17,11 @@ public class Checkout {
 
     private double fee;
 
-    public Checkout(Date checkoutDate, Date dueDate) {
-        this.coDate = checkoutDate;
-        this.ciDate = dueDate;
-    }
-
+//    public Checkout(Date checkoutDate, Date dueDate) {
+//        this.coDate = checkoutDate;
+//        this.ciDate = dueDate;
+//    }
+    
     public void assign(int u, int b) throws SQLException {
         String find = """
             SELECT copy_id FROM book_copy
@@ -29,19 +29,24 @@ public class Checkout {
             ORDER BY copy_id LIMIT 1 FOR UPDATE
             """;
 
+//        String insert = """
+//            INSERT INTO checkout
+//                (user_id, copy_id, checkout_date, due_date, status)
+//            VALUES (?, ?, ?, ?, 'CHECKED_OUT')
+//            """;
         String insert = """
             INSERT INTO checkout
                 (user_id, copy_id, checkout_date, due_date, status)
-            VALUES (?, ?, ?, ?, 'CHECKED_OUT')
+            VALUES (?, ?, CURRENT_DATE, CURRENT_DATE + 14, 'CHECKED_OUT')
+            RETURNING checkout_date, due_date
             """;
 
         String update = "UPDATE book_copy SET status = 'CHECKED_OUT' "
                 + "WHERE copy_id = ?";
 
-        if (coDate == null || ciDate == null) {
-            throw new SQLException("Checkout and due dates are required.");
-        }
-
+//        if (coDate == null || ciDate == null) {
+//            throw new SQLException("Checkout and due dates are required.");
+//        }
         try (Connection conn = DatabaseConnection.getConnection()) {
             conn.setAutoCommit(false);
 
@@ -57,11 +62,20 @@ public class Checkout {
                     copyId = rs.getInt("copy_id");
                 }
 
+//                insertStmt.setInt(1, u);
+//                insertStmt.setInt(2, copyId);
+//                insertStmt.setDate(3, coDate);
+//                insertStmt.setDate(4, ciDate);
+//                insertStmt.executeUpdate();
                 insertStmt.setInt(1, u);
                 insertStmt.setInt(2, copyId);
-                insertStmt.setDate(3, coDate);
-                insertStmt.setDate(4, ciDate);
-                insertStmt.executeUpdate();
+
+                try (ResultSet rs = insertStmt.executeQuery()) {
+                    if (rs.next()) {
+                        coDate = rs.getDate("checkout_date");
+                        ciDate = rs.getDate("due_date");
+                    }
+                }
 
                 updateStmt.setInt(1, copyId);
                 updateStmt.executeUpdate();
