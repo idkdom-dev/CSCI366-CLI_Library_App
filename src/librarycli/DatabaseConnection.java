@@ -25,7 +25,7 @@ public class DatabaseConnection {
         }
     }
         
-    private static Connection getConnection() throws SQLException {
+    public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(
             properties.getProperty("jdbcURL"),
             properties.getProperty("username"),
