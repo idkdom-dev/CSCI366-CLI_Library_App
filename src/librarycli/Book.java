@@ -296,7 +296,7 @@ public class Book {
     }
     
     // Retrieves all books in the database
-    public List<Book> getAllBooks() throws SQLException {
+    public static List<Book> getAllBooks() throws SQLException {
         
         List<Book> books = new ArrayList<>();
         
