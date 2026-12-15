@@ -42,7 +42,7 @@ public class Reports {
         }
       return Output;
     }
-    public void bookCheckedOut() throws SQLException{
+    public int bookCheckedOut() throws SQLException{
         // returns the total number of books currently checked out
         int out = 0;
         String sqlQuery = """
@@ -56,6 +56,7 @@ public class Reports {
                 }
             }
         }
+        return out;
     }
     public String mostActive() throws SQLException{
         // insert query that selects the user_id from the checkout table
