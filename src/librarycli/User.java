@@ -348,7 +348,7 @@ public class User {
         return books;
     }
     public String getRole(){
-        return this.getRole();
+        return this.Role;
     }
 
 }
