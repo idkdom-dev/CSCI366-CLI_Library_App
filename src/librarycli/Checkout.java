@@ -140,7 +140,7 @@ public class Checkout {
         }
     }
 
-    private boolean IsAvailable(String ISBN) throws SQLException {
+    private boolean isAvailable(String ISBN) throws SQLException {
         return numAvailable(ISBN) > 0;
     }
 
@@ -161,7 +161,7 @@ public class Checkout {
         }
     }
 
-    private int UserBookTotal(int b) throws SQLException {
+    private int userBookTotal(int b) throws SQLException {
         String sql = """
             SELECT COUNT(*) FROM checkout
             WHERE user_id = ? AND return_date IS NULL
