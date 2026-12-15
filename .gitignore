@@ -9,3 +9,6 @@ build/
 nbbuild/
 dist/
 nbdist/
+
+# Configuration files
+config/
