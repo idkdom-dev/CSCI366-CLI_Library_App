@@ -14,6 +14,7 @@ import java.util.Scanner;
 public class LibraryCLI {
 
     private static final Scanner scanner = new Scanner(System.in);
+    private static final Scanner Scan2 = new Scanner(System.in);
 
     private static User currentUser = null;
     private static final Checkout checkout = new Checkout();
@@ -503,27 +504,31 @@ public class LibraryCLI {
             System.out.print("Select an option: ");
             switch (scanner.nextLine().trim()) {
                 case "1" -> System.out.println(
-                    "Books checked out: " + reports.booksCheckedOut());
+                    "Books checked out: " + reports.bookCheckedOut());
                 case "2" -> {
-                    Book popular = reports.mostPopularBook();
-                    if (popular != null) {
-                        System.out.println("Most popular book: " + popular.getTitle());
+                    String popular = reports.popularBook();
+                    if (!popular.isBlank()) {
+                        System.out.println("Most popular book: " + popular);
                     } else {
                         System.out.println("No checkout data available.");
                     }
                 }
                 case "3" -> {
-                    User activeUser = reports.mostActiveUser();
+                  String activeUser = reports.mostActive();
                     if (activeUser != null) {
-                        System.out.println("Most active user: " + activeUser.getName());
+                        System.out.println("Most active user: " + activeUser);
                     } else {
                         System.out.println("No user data available.");
                     }
                 }
-                case "4" -> System.out.println(reports.userReport());
+               case "4" -> {
+                   System.out.println("Please Enter User ID (Int)");
+                   int userSelection = Scan2.nextInt();
+                   System.out.println(reports.userReport(userSelection));
+                }
                 case "0" -> active = false;
                 default -> System.out.println("Invalid selection.");
-            }
+            } 
         }
     }
 }
