@@ -1,15 +1,15 @@
 package librarycli;
 
+import java.sql.*;
+
 /**
  *
  * @author caeden.francis
  */
-import java.sql.*;
-
 public class Checkout {
 
-    private int BookID;
-    private int UserID;
+    private int bookId;
+    private int userId;
 
     private Date coDate;
     private Date ciDate;
@@ -17,13 +17,12 @@ public class Checkout {
 
     private double fee;
 
-    public Checkout(Date coDate, Date ciDate, Date rDate) {
-        this.coDate = coDate;
-        this.ciDate = ciDate;
-        this.rDate = rDate;
+    public Checkout(Date checkoutDate, Date dueDate) {
+        this.coDate = checkoutDate;
+        this.ciDate = dueDate;
     }
 
-    private void assign(int u, int b) throws SQLException {
+    public void assign(int u, int b) throws SQLException {
         String find = """
             SELECT copy_id FROM book_copy
             WHERE book_id = ? AND status = 'AVAILABLE'
@@ -49,27 +48,27 @@ public class Checkout {
             try (PreparedStatement findStmt = conn.prepareStatement(find); PreparedStatement insertStmt = conn.prepareStatement(insert); PreparedStatement updateStmt = conn.prepareStatement(update)) {
 
                 findStmt.setInt(1, b);
-                int copyID;
+                int copyId;
 
                 try (ResultSet rs = findStmt.executeQuery()) {
                     if (!rs.next()) {
                         throw new SQLException("Book is unavailable.");
                     }
-                    copyID = rs.getInt("copy_id");
+                    copyId = rs.getInt("copy_id");
                 }
 
                 insertStmt.setInt(1, u);
-                insertStmt.setInt(2, copyID);
+                insertStmt.setInt(2, copyId);
                 insertStmt.setDate(3, coDate);
                 insertStmt.setDate(4, ciDate);
                 insertStmt.executeUpdate();
 
-                updateStmt.setInt(1, copyID);
+                updateStmt.setInt(1, copyId);
                 updateStmt.executeUpdate();
 
                 conn.commit();
-                UserID = u;
-                BookID = b;
+                userId = u;
+                bookId = b;
 
             } catch (SQLException e) {
                 conn.rollback();
@@ -78,7 +77,7 @@ public class Checkout {
         }
     }
 
-    private void unassign(int u, int b) throws SQLException {
+    public void unassign(int u, int b) throws SQLException {
         String find = """
             SELECT c.checkout_id, c.copy_id
             FROM checkout c
@@ -98,9 +97,7 @@ public class Checkout {
         String updateCopy = "UPDATE book_copy SET status = 'AVAILABLE' "
                 + "WHERE copy_id = ?";
 
-        if (rDate == null) {
-            throw new SQLException("Return date is required.");
-        }
+        rDate = new Date(System.currentTimeMillis());
 
         try (Connection conn = DatabaseConnection.getConnection()) {
             conn.setAutoCommit(false);
@@ -109,29 +106,29 @@ public class Checkout {
 
                 findStmt.setInt(1, u);
                 findStmt.setInt(2, b);
-                int checkoutID;
-                int copyID;
+                int checkoutId;
+                int copyId;
 
                 try (ResultSet rs = findStmt.executeQuery()) {
                     if (!rs.next()) {
                         throw new SQLException("Checkout not found.");
                     }
-                    checkoutID = rs.getInt("checkout_id");
-                    copyID = rs.getInt("copy_id");
+                    checkoutId = rs.getInt("checkout_id");
+                    copyId = rs.getInt("copy_id");
                 }
 
                 checkoutStmt.setDate(1, rDate);
-                checkoutStmt.setInt(2, checkoutID);
+                checkoutStmt.setInt(2, checkoutId);
                 if (checkoutStmt.executeUpdate() != 1) {
                     throw new SQLException("Checkout already returned.");
                 }
 
-                copyStmt.setInt(1, copyID);
+                copyStmt.setInt(1, copyId);
                 copyStmt.executeUpdate();
 
                 conn.commit();
-                UserID = u;
-                BookID = b;
+                userId = u;
+                bookId = b;
 
             } catch (SQLException e) {
                 conn.rollback();
@@ -140,11 +137,11 @@ public class Checkout {
         }
     }
 
-    private boolean isAvailable(String ISBN) throws SQLException {
-        return numAvailable(ISBN) > 0;
+    public boolean isAvailable(String isbn) throws SQLException {
+        return numAvailable(isbn) > 0;
     }
 
-    private int numAvailable(String ISBN) throws SQLException {
+    public int numAvailable(String isbn) throws SQLException {
 
         String sql = "SELECT COUNT(*) FROM book_copy bc "
                 + "JOIN book b ON bc.book_id = b.book_id "
@@ -152,7 +149,7 @@ public class Checkout {
 
         try (Connection conn = DatabaseConnection.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
 
-            stmt.setString(1, ISBN);
+            stmt.setString(1, isbn);
 
             try (ResultSet rs = stmt.executeQuery()) {
                 rs.next();
@@ -161,7 +158,7 @@ public class Checkout {
         }
     }
 
-    private int userBookTotal(int b) throws SQLException {
+    public int userBookTotal(int b) throws SQLException {
         String sql = """
             SELECT COUNT(*) FROM checkout
             WHERE user_id = ? AND return_date IS NULL
@@ -177,7 +174,7 @@ public class Checkout {
         }
     }
 
-    private double feeCalculation(int daysLate, double rate) {
+    public double feeCalculation(int daysLate, double rate) {
         if (daysLate > 0) {
             fee = daysLate * rate;
         } else {
@@ -186,7 +183,7 @@ public class Checkout {
         return fee;
     }
 
-    private double fee() {
+    public double fee() {
         return fee;
     }
 }
