@@ -294,6 +294,27 @@ public class Book {
 
         return genres;
     }
+    
+    // Retrieves all books in the database
+    public List<Book> getAllBooks() throws SQLException {
+        
+        List<Book> books = new ArrayList<>();
+        
+        String sql = """
+        SELECT * FROM book b
+        """;
+        
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    books.add(new Book(rs));
+                }
+            }
+        }
+        
+        return books;
+    }
 
     // Associates an existing author with this book
     public void addAuthor(int authorId) throws SQLException {
