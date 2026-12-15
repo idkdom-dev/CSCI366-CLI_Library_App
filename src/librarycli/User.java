@@ -8,17 +8,19 @@ import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  *
  * @author edward.matthewws
- * @version 1.1
+ * @version 1.2
  * @Desc: Contains the Instantiation Variables and Methods for the User Class
  * @update(1.1): Added Validation for the Constructor and its variables.
+ * @update(1.2): Added SQL Methods
  */
 public class User {
-    // TODO: MAKE AND USE TEST-CASES DO NOT FORGET THIS
-
     private int userID;
     private String firstName;
     private String lastName;
@@ -28,10 +30,11 @@ public class User {
     private Instant createdAt;
     private String accountStatus;
     private Book[] Books;
+    private String Role;
 
     //constructor.
     public User(int ID, String fN, String lN, String Em, String pN, String aS,
-            String pW, Book[] B) throws IOException {
+            String pW, String rL) throws IOException {
 
         userID = ID;
 
@@ -62,7 +65,7 @@ public class User {
             throw new IOException("Invalid Input for Phone-Number. Verify"
                     + " That String is properly formatted and under 25 char ");
         }
-        
+
         // so long as the Account Status is not blank and falls into the 
         // "Active", "Inactive", or "Deactivated" categories. 
         if (!aS.isBlank() && aS.length() <= 30) {
@@ -75,11 +78,20 @@ public class User {
                     + " That Input is only Active, Inactive or Deactivated"
                     + " And that String Length is under 30");
         }
+                if (!rL.isBlank() && rL.length() <= 20) {
+            if (rL.equalsIgnoreCase("User") || aS.equalsIgnoreCase("Admin")){
+                Role = rL;
+            }
+        } else {
+            throw new IOException("Invalid Input for Role. Verify"
+                    + " That Input is only Admin or User"
+                    + " And that String Length is under 20");
+        }
 
         // if this fails, congrats you somehow broke space and time. 
         createdAt = Instant.now();
 
-        Books = B;
+        // Books = B;
         // evil try-catch block in the constructor 
         try {
             passHash = passToHash(pW);
@@ -108,9 +120,6 @@ public class User {
         return e != null && p.matcher(e).matches();
     }
 
-    // READ: because of how phone regex is for the US/Canada a phone number
-    // cannot start with the area code: 1.
-    // hopefully I fixed this by changing the 2-9 to 0-9.
     public static boolean isValidPhone(String p) {
         Pattern phonePat
                 = Pattern.compile("^(\\+?1)?[0-9]\\d{2}[0-9]\\d{2}\\d{4}$");
@@ -159,16 +168,15 @@ public class User {
         return bookTitleArray;
     }
 
-    // overwrites the current name with the new one. 
-    // note: for the sake of quickness, it does both
-    // I think this should ensure that if the input is blank, that the original
-    // name is preserved, so to maintain the first/last name, just put a space
-    public void setName(String F, String L) {
+    public void setFirstName(String F) {
         if (!F.isBlank()) {
             this.firstName = F;
         }
+    }
+
+    public void setLastName(String L) {
         if (!L.isBlank()) {
-            this.firstName = L;
+            this.lastName = L;
         }
     }
 
@@ -194,4 +202,153 @@ public class User {
         }
         return doesMatch;
     }
+
+    // methods for database:
+    public void save() throws SQLException {
+        String sqlQuery = """
+        Insert into library_user (first_name, last_name, email,
+                          password_hash, phone_number, created_at, 
+                          account_status) values (?,?,?,?,?,?,?)""";
+        try (Connection conStr = DatabaseConnection.getConnection(); PreparedStatement preparedSTMT = conStr.prepareStatement(sqlQuery,
+                Statement.RETURN_GENERATED_KEYS)) {
+            preparedSTMT.setString(1, firstName);
+            preparedSTMT.setString(2, lastName);
+            // make sure email is distinct.
+            preparedSTMT.setString(3, Email);
+            preparedSTMT.setString(4, passHash);
+            preparedSTMT.setString(5, phoneNumber);
+            preparedSTMT.setString(6, createdAt.toString());
+            preparedSTMT.setString(7, accountStatus);
+
+            preparedSTMT.executeUpdate();
+            try (ResultSet PK = preparedSTMT.getGeneratedKeys()) {
+                if (PK.next()) {
+                    this.userID = PK.getInt(1);
+                }
+            }
+        }
+    }
+
+    public void update() throws SQLException {
+        String sqlQuery = """
+        update library_user set first_name = ?, 
+                            last_name = ?, email,
+                          password_hash = ?,
+                          phone_number = ?,
+                          account_status = ?
+                          where user_id = ?""";
+        try (Connection conStr = DatabaseConnection.getConnection(); PreparedStatement preparedSTMT = conStr.prepareStatement(sqlQuery)) {
+            preparedSTMT.setString(1, firstName);
+            preparedSTMT.setString(2, lastName);
+            // make sure email is distinct.
+            preparedSTMT.setString(3, Email);
+            preparedSTMT.setString(4, passHash);
+            preparedSTMT.setString(5, phoneNumber);
+            preparedSTMT.setString(6, createdAt.toString());
+            preparedSTMT.setString(7, accountStatus);
+            preparedSTMT.setInt(8, userID);
+            preparedSTMT.executeUpdate();
+        }
+    }
+
+    public void delete() throws SQLException {
+        String sqlQuery = "Delete from library_user where user_ID = ?";
+        try (Connection conStr = DatabaseConnection.getConnection(); PreparedStatement preparedSTMT = conStr.prepareStatement(sqlQuery)) {
+            preparedSTMT.setInt(1, userID);
+            preparedSTMT.executeUpdate();
+        }
+    }
+
+    public static User retrieveUserByID(int UID) throws SQLException {
+        String sqlQuery = "Select * from library_user where user_ID = ?";
+        try (Connection conStr = DatabaseConnection.getConnection(); PreparedStatement preparedSTMT = conStr.prepareStatement(sqlQuery)) {
+            preparedSTMT.setInt(1, UID);
+
+            try (ResultSet rs = preparedSTMT.executeQuery()) {
+                if (rs.next()) {
+                    //    return new User(rs);
+                }
+            }
+        }
+        return null;
+    }
+
+    public static List<User> searchByFirstName(String search) throws SQLException {
+
+        List<User> Users = new ArrayList<>();
+
+        String sqlQuery = """
+            SELECT * FROM library_user
+            WHERE first_name ILIKE ?
+            ORDER BY first_name
+            """;
+
+        try (Connection conn = DatabaseConnection.getConnection(); PreparedStatement preparedSTMT = conn.prepareStatement(sqlQuery)) {
+
+            preparedSTMT.setString(1, "%" + search + "%");
+
+            try (ResultSet rs = preparedSTMT.executeQuery()) {
+                while (rs.next()) {
+                    // Users.add(new User(rs));
+                }
+            }
+        }
+        return Users;
+    }
+
+    public static List<User> searchByLastName(String search) throws SQLException {
+
+        List<User> Users = new ArrayList<>();
+
+        String sqlQuery = """
+            SELECT * FROM library_user
+            WHERE last_name ILIKE ?
+            ORDER BY last_name
+            """;
+
+        try (Connection conn = DatabaseConnection.getConnection(); PreparedStatement preparedSTMT = conn.prepareStatement(sqlQuery)) {
+
+            preparedSTMT.setString(1, "%" + search + "%");
+
+            try (ResultSet rs = preparedSTMT.executeQuery()) {
+                while (rs.next()) {
+                    // Users.add(new User(rs));
+                }
+            }
+        }
+        return Users;
+    }
+    public List<String> getAuthors() throws SQLException {
+
+        List<String> books = new ArrayList<>();
+
+        String sql = """
+            SELECT a.title,
+            FROM book b
+            JOIN book_author ba ON a.author_id = ba.author_id
+            WHERE ba.book_id = ?
+            ORDER BY a.last_name, a.first_name
+            """;
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, userID);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    books.add(
+                        rs.getString("first_name") + " "
+                        + rs.getString("last_name")
+                    );
+                }
+            }
+        }
+
+        return books;
+    }
+    public String getRole(){
+        return this.getRole();
+    }
+
 }
