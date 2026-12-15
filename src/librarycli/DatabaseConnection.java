@@ -12,7 +12,6 @@ import java.util.Properties;
  * @author caeden.francis
  */
 public class DatabaseConnection {
-    private static Connection connection; 
     private static final Properties properties = new Properties();
 
     static {
@@ -25,24 +24,12 @@ public class DatabaseConnection {
                 "Unable to load database configuration.", e);
         }
     }
-    
-    public static Connection getConnection() {
-        if (connection == null) {
-            setConnection();
-        }
-        return connection;
-    }
-    
-    private static void setConnection() {
-        try {
-            connection = DriverManager.getConnection(
-                    properties.getProperty("jdbcURL"), 
-                    properties.getProperty("username"), 
-                    properties.getProperty("password"));
-        } 
-        catch (SQLException e) {
-            System.out.println("Cannot connect, please contact the system admin.");
-            e.printStackTrace();
-        }
+        
+    private static Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(
+            properties.getProperty("jdbcURL"),
+            properties.getProperty("username"),
+            properties.getProperty("password")
+        );
     }
 }
