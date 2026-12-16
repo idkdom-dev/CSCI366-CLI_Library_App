@@ -16,43 +16,46 @@ import java.util.List;
  * @desc: this class will handle user/book-creation, and report requests.
  */
 public class Reports {
-    private int userID;
-    private int bookID;
-
-
+    
     public String popularBook() throws SQLException{
         // returns the book that appears the most in checkout.
-        String Output = "";
-        String sqlQuery ="""
-        select title from checkout
-            group by book_id
-            order by count(book_id) desc
-            limit 1;
-                         """;
-               try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sqlQuery)) {
-            
-            stmt.setInt(1, bookID);
+        String output = "";
+        String sqlQuery = """
+            SELECT b.title FROM checkout c
+            JOIN book_copy bc ON c.copy_id = bc.copy_id
+            JOIN book b ON bc.book_id = b.book_id
+            GROUP BY b.book_id, b.title
+            ORDER BY COUNT(c.checkout_id) DESC
+            LIMIT 1;
+        """;
+            try (Connection conn = DatabaseConnection.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sqlQuery)) {
             
             try(ResultSet rs = stmt.executeQuery()){
                 while(rs.next()){
-                    Output = rs.toString();
+                    if (rs.next()) {
+                        output = rs.getString("title");
+                    }
                 }
             }
         }
-      return Output;
+      return output;
     }
     public int bookCheckedOut() throws SQLException{
         // returns the total number of books currently checked out
         int out = 0;
         String sqlQuery = """
-            select count(book_id) from checkout;
-                          """;
+            SELECT COUNT(*)
+            FROM checkout
+            WHERE return_date IS NULL;
+        """;
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sqlQuery)) {
             try(ResultSet rs = stmt.executeQuery()){
                 while(rs.next()){
-                    out += Integer.parseInt(rs.toString());
+                    if (rs.next()) {
+                        out = rs.getInt(1);
+                    }
                 }
             }
         }
@@ -61,32 +64,38 @@ public class Reports {
     public String mostActive() throws SQLException{
         // insert query that selects the user_id from the checkout table
         // which has the most book's checked out. 
-        String Output = ""; 
+        String output = ""; 
         String sqlQuery = """
-            Select first_Name, last_Name from checkout
-            group by user_id
-            order by count(book_id) desc
-            limit 1;
-                          """;
+            SELECT u.first_name, u.last_name
+            FROM library_user u
+            JOIN checkout c ON u.user_id = c.user_id
+            WHERE c.return_date IS NULL
+            GROUP BY u.user_id, u.first_name, u.last_name
+            ORDER BY COUNT(c.checkout_id) DESC
+            LIMIT 1;
+        """;
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sqlQuery)) {
-            
-            stmt.setInt(1, userID);
-            
+                       
             try(ResultSet rs = stmt.executeQuery()){
                 while(rs.next()){
-                    Output = rs.toString();
+                    if (rs.next()) {
+                        output = rs.getString("first_name") + " " + rs.getString("last_name");
+                    }
                 }
             }
         }
-        return Output;
+        return output;
     }
     public String userReport(int uID) throws SQLException{
         // grabs the full user profile based on the ID. 
-        String Out = "";
+        String out = "";
         String sqlQuery = """
-        select first_name, last_name, email, phone_number, account_status, role
-            from library_user where user_id equals ?""";
+        SELECT first_name, last_name, email, phone_number,
+               account_status, role
+        FROM library_user
+        WHERE user_id = ?;
+        """;
         try(Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sqlQuery)){
             
@@ -94,10 +103,17 @@ public class Reports {
            
            try(ResultSet rs = stmt.executeQuery()){
                while(rs.next()){
-                   Out += rs.toString();
+                   if (rs.next()) {
+                       out = "Name: " + rs.getString("first_name") + " "
+                               + rs.getString("last_name") + "\n"
+                               + "Email: " + rs.getString("email") + "\n"
+                               + "Phone: " + rs.getString("phone_number") + "\n"
+                               + "Status: " + rs.getString("account_status") + "\n"
+                               + "Role: " + rs.getString("role");
+                   }
                }
            }
         }
-        return Out;
+        return out;
     }
 }
