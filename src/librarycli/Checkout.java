@@ -31,8 +31,11 @@ public class Checkout {
         RETURNING checkout_date, due_date
         """;
 
-        String update = "UPDATE book_copy SET status = 'CHECKED_OUT' "
-                + "WHERE copy_id = ?";
+        String update = """
+        UPDATE book_copy
+        SET status = 'CHECKED_OUT'
+        WHERE copy_id = ? AND status = 'AVAILABLE'
+        """;
 
         try (Connection conn = DatabaseConnection.getConnection()) {
             conn.setAutoCommit(false);
@@ -62,9 +65,11 @@ public class Checkout {
                     checkoutDate = rs.getDate("checkout_date");
                     dueDate = rs.getDate("due_date");
                 }
-
+                
                 updateStmt.setInt(1, copyId);
-                updateStmt.executeUpdate();
+                if (updateStmt.executeUpdate() != 1) {
+                    throw new SQLException("Could not reserve book copy.");
+                }
 
                 conn.commit();
                 userId = u;
