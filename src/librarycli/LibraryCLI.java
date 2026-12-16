@@ -425,12 +425,81 @@ public class LibraryCLI {
         System.out.println("0. Back");
         System.out.print("Select an option: ");
         switch (scanner.nextLine().trim()) {
-            case "1" -> System.out.println("Account update");
-            case "2" -> System.out.println("Account deactivate");
-            case "0" -> {/*Return to main menu*/}
+            case "1" -> updateAccount();
+            case "2" -> deactivateAccount();
+            case "0" -> { /* Return to main menu */ }
             default -> System.out.println("Invalid selection.");
         }
     }
+    
+        private static void updateAccount() {
+
+        System.out.println("\n========== UPDATE ACCOUNT ==========");
+        System.out.println("Leave a field blank to keep its current value.");
+        try {
+            System.out.print("New first name: ");
+            String firstName = scanner.nextLine().trim();
+            System.out.print("New last name: ");
+            String lastName = scanner.nextLine().trim();
+            System.out.print("New email: ");
+            String email = scanner.nextLine().trim();
+            System.out.print("New phone number: ");
+            String phone = scanner.nextLine().trim();
+            System.out.print("New password: ");
+            String password = scanner.nextLine();
+
+            if (!firstName.isEmpty()) {
+                currentUser.setFirstName(firstName);
+            }
+            if (!lastName.isEmpty()) {
+                currentUser.setLastName(lastName);
+            }
+            if (!email.isEmpty()) {
+                currentUser.setEmail(email);
+            }
+            if (!phone.isEmpty()) {
+                currentUser.setPhoneNum(phone);
+            }
+            if (!password.isEmpty()) {
+                currentUser.setPassword(password);
+            }
+            currentUser.update();
+            System.out.println("\nAccount updated successfully!");
+
+        } catch (IllegalArgumentException e) {
+            System.out.println("\nInvalid input: " + e.getMessage());
+        } catch (IOException e) {
+            System.out.println("\nPassword error: " + e.getMessage());
+        } catch (SQLException e) {
+            if ("23505".equals(e.getSQLState())) {
+                System.out.println("\nThat email address is already in use.");
+            } else {
+                System.out.println("\nDatabase error: " + e.getMessage());
+            }
+        }
+    }
+
+    private static void deactivateAccount() {
+
+        System.out.println("\n========== DEACTIVATE ACCOUNT ==========");
+        System.out.println("Are you sure you want to deactivate your account?");
+        System.out.println("You will be logged out and won't be able to log in again.");
+        System.out.print("Enter Y to confirm or N to cancel: ");
+
+        String choice = scanner.nextLine().trim();
+        if (choice.equalsIgnoreCase("Y")) {
+            try {
+                currentUser.deactivateUser();
+                System.out.println("\nYour account has been deactivated.");
+                currentUser = null;
+            } catch (SQLException e) {
+                System.out.println("\nUnable to deactivate account: " + e.getMessage());
+            }
+        } else {
+            System.out.println("Account deactivation cancelled.");
+        }
+    }
+
 
     // ADMIN: BOOK MANAGEMENT
     private static void bookManagementMenu() throws SQLException {

@@ -205,21 +205,59 @@ public class User {
         return bookTitleArray.toString().trim();
     }
 
-    public void setFirstName(String F) {
-        if (F != null && !F.isBlank() && F.length() <= 100) {
-            this.firstName = F;
+    public void setFirstName(String firstName) {
+        if (firstName == null || firstName.isBlank()
+                || firstName.length() > 100) {
+            throw new IllegalArgumentException("Invalid first name.");
         }
+
+        this.firstName = firstName;
     }
 
-    public void setLastName(String L) {
-        if (L != null && !L.isBlank() && L.length() <= 100) {
-            this.lastName = L;
+    public void setLastName(String lastName) {
+        if (lastName == null || lastName.isBlank()
+                || lastName.length() > 100) {
+            throw new IllegalArgumentException("Invalid last name.");
+        }
+
+        this.lastName = lastName;
+    }
+
+    public void setEmail(String email) {
+        if (!isValidEmail(email) || email.length() > 255) {
+            throw new IllegalArgumentException("Invalid email address.");
+        }
+
+        this.Email = email;
+    }
+
+    public void setPhoneNum(String phone) {
+        if (!isValidPhone(phone) || phone.length() >= 25) {
+            throw new IllegalArgumentException("Invalid phone number.");
+        }
+
+        this.phoneNumber = phone;
+    }
+
+    public void setPassword(String password) throws IOException {
+        if (password == null || password.isBlank()) {
+            throw new IllegalArgumentException("Password cannot be empty.");
+        }
+
+        try {
+            this.passHash = passToHash(password);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IOException("Unable to hash password.", e);
         }
     }
 
     // deactivates user account, TO-DO in checkout make sure to check that
     // status does not equal Deactivated
     public void deactivateUser() throws SQLException {
+        if (accountStatus.equalsIgnoreCase("Deactivated")) {
+            return;
+        }
+
         this.accountStatus = "Deactivated";
         update();
     }
