@@ -224,15 +224,17 @@ public class LibraryCLI {
             System.out.println("No books found.");
             return;
         }
+
         System.out.println("\n========== BOOKS ==========");
+
         for (Book book : books) {
-            System.out.println(
-                "ID: " + book.getBookId()
-                + " | Title: " + book.getTitle()
-                + " | Available: " + book.getAvailableQuantity()
-                + "/" + book.getQuantity()
-            );
+            System.out.println("----------------------------------");
+            System.out.println("Book ID: " + book.getBookId());
+            System.out.println("Title: " + book.getTitle());
+            System.out.println("ISBN: " + book.getISBN());
+            System.out.println("Available Copies: " + book.getAvailableQuantity() + "/" + book.getQuantity());
         }
+        System.out.println("----------------------------------");
     }
 
     private static void displayBookDetails() throws SQLException {
