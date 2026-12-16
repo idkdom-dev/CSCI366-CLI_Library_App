@@ -300,17 +300,28 @@ public class LibraryCLI {
 
     private static void assignBook() throws SQLException {
 
-        System.out.print("Enter the book ISBN: ");
-        String isbn = scanner.nextLine().trim();
-        if (!checkout.isAvailable(isbn)) {
+        System.out.print("Enter Book ID to check out: ");
+        int bookId = Integer.parseInt(scanner.nextLine().trim());
+        Book book = Book.findById(bookId);
+        if (book == null) {
+            System.out.println("Book not found.");
+            return;
+        }
+        int available = book.getAvailableQuantity();
+        if (available <= 0) {
             System.out.println("This book is currently unavailable.");
             return;
         }
-        System.out.println("Available copies: " + checkout.numAvailable(isbn));
-        System.out.print("Enter Book ID: ");
-        int bookId = Integer.parseInt(scanner.nextLine().trim());
-        checkout.assign(currentUser.getUserID(), bookId);
-        System.out.println("Checkout request submitted.");
+        System.out.println("Book: " + book.getTitle());
+        System.out.println("ISBN: " + book.getISBN());
+        System.out.println("Available copies: " + available);
+        System.out.print("Would you like to check out this book? (Y/N): ");
+        if (scanner.nextLine().trim().equalsIgnoreCase("Y")) {
+            checkout.assign(currentUser.getUserID(), bookId);
+            System.out.println("Book checked out successfully!");
+        } else {
+            System.out.println("Checkout cancelled.");
+        }
     }
 
     private static void returnBook() throws SQLException {

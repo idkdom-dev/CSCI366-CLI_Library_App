@@ -12,7 +12,7 @@ public class Checkout {
     private int userId;
 
     private Date coDate;
-    private Date ciDate;
+    private Date ciDate;   
     private Date rDate;
 
     private double fee;
