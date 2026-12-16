@@ -1,5 +1,6 @@
 package librarycli;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
@@ -109,7 +110,7 @@ public class LibraryCLI {
     }
 
     // AUTHENTICATION
-    private static void login() {
+    private static void login() throws SQLException {
 
         System.out.println("\n========== LOGIN ==========");
         System.out.print("Email: ");
@@ -117,7 +118,13 @@ public class LibraryCLI {
         System.out.print("Password: ");
         String password = scanner.nextLine();
 
-        // TODO: IMPLEMENT THE ACTUAL LOGIN PART OF THIS
+        User authenticatedUser = User.authenticate(email, password);
+        if (authenticatedUser != null) {
+            currentUser = authenticatedUser;
+            System.out.println("Welcome, " + currentUser.getName() + "!");
+        } else {
+            System.out.println("Invalid email or password.");
+        }
     }
 
     private static void createAccount() {
@@ -134,9 +141,42 @@ public class LibraryCLI {
         System.out.print("Password: ");
         String password = scanner.nextLine();
 
-        // TODO: IMPLEMENT THE PROPER ACCOUNT CREATION
-    }
+        try {
+            // New accounts always receive the USER role.
+            User newUser = new User(
+                    0,
+                    firstName,
+                    lastName,
+                    email,
+                    phone,
+                    "Active",
+                    password,
+                    "USER"
+            );
+            newUser.save();
+            // Automatically log in the newly created user.
+            currentUser = User.authenticate(email, password);
 
+            if (currentUser != null) {
+                System.out.println("\nAccount created successfully!");
+                System.out.println("Welcome, " + currentUser.getName() + "!");
+            } else {
+                System.out.println("\nAccount created, but automatic login failed.");
+                System.out.println("Please log in using your new account.");
+            }
+        } catch (IOException e) {
+            System.out.println("\nError creating account: " + e.getMessage());
+        } catch (SQLException e) {
+            if (e.getSQLState() != null && e.getSQLState().equals("23505")) {
+                System.out.println("\nAn account with that email already exists.");
+            } else {
+                System.out.println("\nDatabase error: " + e.getMessage());
+            }
+        } catch (IllegalArgumentException e) {
+            System.out.println("\nInvalid account information: " + e.getMessage());
+        }
+    }
+    
     private static boolean isAdmin() {
 
         if (currentUser == null) {
