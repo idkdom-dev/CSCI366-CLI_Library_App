@@ -14,7 +14,6 @@ import java.util.Scanner;
 public class LibraryCLI {
 
     private static final Scanner scanner = new Scanner(System.in);
-    private static final Scanner Scan2 = new Scanner(System.in);
 
     private static User currentUser = null;
     private static final Checkout checkout = new Checkout();
@@ -523,7 +522,7 @@ public class LibraryCLI {
                 }
                case "4" -> {
                    System.out.println("Please Enter User ID (Int)");
-                   int userSelection = Scan2.nextInt();
+                   int userSelection = Integer.parseInt(scanner.nextLine().trim());
                    System.out.println(reports.userReport(userSelection));
                 }
                 case "0" -> active = false;
