@@ -119,7 +119,7 @@ public class User {
         this.createdAt = timestamp != null ? timestamp.toInstant() : null;
 
         this.accountStatus = rs.getString("account_status");
-        this.Role = rs.getString("role");
+        this.Role = rs.getString("user_role");
     }
 
     // converts the raw password to a password hash.
@@ -248,7 +248,7 @@ public class User {
         String sqlQuery = """
             INSERT INTO library_user
                 (first_name, last_name, email, password_hash,
-                 phone_number, created_at, account_status, role)
+                 phone_number, created_at, account_status, user_role)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
@@ -288,7 +288,7 @@ public class User {
                 password_hash = ?,
                 phone_number = ?,
                 account_status = ?,
-                role = ?
+                user_role = ?
             WHERE user_id = ?
             """;
 
