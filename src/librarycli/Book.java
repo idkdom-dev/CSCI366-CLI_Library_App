@@ -302,6 +302,7 @@ public class Book {
         
         String sql = """
         SELECT * FROM book b
+        ORDER BY title
         """;
         
         try (Connection conn = DatabaseConnection.getConnection();
