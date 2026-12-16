@@ -90,8 +90,7 @@ public class Reports {
         // grabs the full user profile based on the ID. 
         String out = "";
         String sqlQuery = """
-        SELECT first_name, last_name, email, phone_number,
-               account_status, role
+        SELECT first_name, last_name, email, phone_number, account_status, user_role
         FROM library_user
         WHERE user_id = ?;
         """;
@@ -108,7 +107,7 @@ public class Reports {
                                + "Email: " + rs.getString("email") + "\n"
                                + "Phone: " + rs.getString("phone_number") + "\n"
                                + "Status: " + rs.getString("account_status") + "\n"
-                               + "Role: " + rs.getString("role");
+                               + "Role: " + rs.getString("user_role");
                    }
                }
            }
